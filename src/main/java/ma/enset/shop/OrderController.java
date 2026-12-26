@@ -46,6 +46,11 @@ public class OrderController {
         return orders.get(CurrentUser.get().id(), id);
     }
 
+    @GetMapping("/api/orders/{id}/items")
+    List<OrderService.Item> items(@PathVariable long id) {
+        return orders.items(orders.get(CurrentUser.get().id(), id).id());
+    }
+
     @PostMapping("/api/orders")
     @ResponseStatus(HttpStatus.CREATED)
     OrderService.Order create(@Valid @RequestBody OrderRequest request) {

@@ -7,14 +7,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ProductService {
 
-    public record Product(long id, String name, String description, BigDecimal price, int stock) {}
+    /** rating est la moyenne des avis, null s'il n'y en a pas. oldPrice est null hors promotion. */
+    public record Product(long id, String name, String description, String category, String image, BigDecimal price,
+                          BigDecimal oldPrice, int stock, Double rating, int reviewCount) {}
 
-    public record Review(String username, String comment) {}
+    public record Review(String username, int rating, String comment) {}
+
+    private static final String SELECT = """
+            select p.*,
+                   (select avg(cast(r.rating as double precision)) from reviews r where r.product_id = p.id) as rating,
+                   (select count(*) from reviews r where r.product_id = p.id) as review_count
+            from products p where 1 = 1""";
 
     private final JdbcClient jdbc;
 
@@ -22,32 +32,49 @@ public class ProductService {
         this.jdbc = jdbc;
     }
 
-    List<Product> search(String text) {
-        return jdbc.sql("""
-                        select * from products
-                        where lower(name) like :text or lower(description) like :text
-                        order by id""")
-                .param("text", "%" + text.toLowerCase() + "%")
-                .query(Product.class).list();
+    /** Chaque mot doit etre present, sans tenir compte des accents, des majuscules ni du pluriel. */
+    List<Product> search(String text, String category) {
+        var sql = new StringBuilder(SELECT);
+        List<Object> params = new ArrayList<>();
+        if (!category.isBlank()) {
+            sql.append(" and category = ?");
+            params.add(category);
+        }
+        for (String word : normalize(text).split(" ")) {
+            sql.append(" and search_text like ?");
+            params.add("%" + (word.length() > 3 ? word.replaceAll("[sx]$", "") : word) + "%");
+        }
+        return jdbc.sql(sql.append(" order by id").toString()).params(params).query(Product.class).list();
     }
 
     Product get(long id) {
-        return jdbc.sql("select * from products where id = ?").param(id)
+        return jdbc.sql(SELECT + " and id = ?").param(id)
                 .query(Product.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    Product create(String name, String description, BigDecimal price, int stock) {
+    Product create(ProductController.ProductRequest r) {
         var key = new GeneratedKeyHolder();
-        jdbc.sql("insert into products(name, description, price, stock) values (?, ?, ?, ?)")
-                .params(name, description, price, stock).update(key, "id");
+        jdbc.sql("""
+                        insert into products(name, description, category, image, price, old_price, stock, search_text)
+                        values (?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(r.name(), r.description(), r.category(), r.image(), r.price(), r.oldPrice(), r.stock(),
+                        normalize(r.name() + " " + r.description())).update(key, "id");
         return get(key.getKeyAs(Long.class));
     }
 
-    Product update(long id, String name, String description, BigDecimal price, int stock) {
-        jdbc.sql("update products set name = ?, description = ?, price = ?, stock = ? where id = ?")
-                .params(name, description, price, stock, id).update();
+    Product update(long id, ProductController.ProductRequest r) {
+        jdbc.sql("""
+                        update products set name = ?, description = ?, category = ?, image = ?, price = ?,
+                               old_price = ?, stock = ?, search_text = ? where id = ?""")
+                .params(r.name(), r.description(), r.category(), r.image(), r.price(), r.oldPrice(), r.stock(),
+                        normalize(r.name() + " " + r.description()), id).update();
         return get(id);
+    }
+
+    private static String normalize(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase().replaceAll("[^a-z0-9]+", " ").strip();
     }
 
     void delete(long id) {
@@ -55,13 +82,13 @@ public class ProductService {
     }
 
     List<Review> reviews(long productId) {
-        return jdbc.sql("select username, comment from reviews where product_id = ? order by id")
+        return jdbc.sql("select username, rating, comment from reviews where product_id = ? order by id desc")
                 .param(productId).query(Review.class).list();
     }
 
-    void addReview(long productId, String username, String comment) {
+    void addReview(long productId, String username, int rating, String comment) {
         get(productId);
-        jdbc.sql("insert into reviews(product_id, username, comment) values (?, ?, ?)")
-                .params(productId, username, comment).update();
+        jdbc.sql("insert into reviews(product_id, username, rating, comment) values (?, ?, ?, ?)")
+                .params(productId, username, rating, comment).update();
     }
 }

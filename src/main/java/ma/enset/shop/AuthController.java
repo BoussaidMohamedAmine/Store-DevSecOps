@@ -77,7 +77,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         attempts.reset(key);
-        return Map.of("token", createToken(account));
+        return Map.of("token", createToken(account), "username", account.username(), "role", account.role());
     }
 
     private String createToken(Account account) {

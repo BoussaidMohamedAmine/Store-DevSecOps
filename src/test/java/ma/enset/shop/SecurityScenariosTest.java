@@ -50,6 +50,10 @@ class SecurityScenariosTest extends ShopTestBase {
                 .andReturn().getResponse().getContentAsString();
         assertThat(response).doesNotContain(ALICE_ADDRESS);
 
+        String items = mvc.perform(get("/api/orders/" + ALICE_ORDER + "/items").header("Authorization", bob))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(items).doesNotContain("Ordinateur portable");
+
         mvc.perform(delete("/api/orders/2").header("Authorization", bob));
         assertThat(jdbc.sql("select count(*) from orders where id = 2").query(Integer.class).single()).isEqualTo(1);
     }
@@ -85,7 +89,7 @@ class SecurityScenariosTest extends ShopTestBase {
         String bob = bob();
         int product = mvc.perform(put("/api/products/1").header("Authorization", bob)
                         .contentType("application/json")
-                        .content("{\"name\":\"PC\",\"description\":\"PC\",\"price\":1,\"stock\":1}"))
+                        .content("{\"name\":\"PC\",\"description\":\"PC\",\"category\":\"informatique\",\"image\":\"ordinateur\",\"price\":1,\"stock\":1}"))
                 .andReturn().getResponse().getStatus();
         int orders = mvc.perform(get("/api/admin/orders").header("Authorization", bob))
                 .andReturn().getResponse().getStatus();

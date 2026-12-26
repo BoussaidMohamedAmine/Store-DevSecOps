@@ -2,8 +2,11 @@ package ma.enset.shop;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -26,12 +29,17 @@ import java.util.List;
 @RequestMapping("/api/products")
 public class ProductController {
 
+    private static final String CATEGORIES = "informatique|telephonie|mode|maison|sport|beaute|loisirs";
+
     record ProductRequest(@NotBlank @Size(max = 100) String name,
                           @NotBlank @Size(max = 500) String description,
+                          @NotBlank @Pattern(regexp = CATEGORIES) String category,
+                          @NotBlank @Pattern(regexp = "[a-z0-9-]{1,40}") String image,
                           @NotNull @DecimalMin("0.01") BigDecimal price,
+                          @DecimalMin("0.01") BigDecimal oldPrice,
                           @PositiveOrZero int stock) {}
 
-    record ReviewRequest(@NotBlank @Size(max = 500) String comment) {}
+    record ReviewRequest(@Min(1) @Max(5) int rating, @NotBlank @Size(max = 500) String comment) {}
 
     private final ProductService products;
 
@@ -40,8 +48,9 @@ public class ProductController {
     }
 
     @GetMapping
-    List<ProductService.Product> list(@RequestParam(defaultValue = "") String search) {
-        return products.search(search);
+    List<ProductService.Product> list(@RequestParam(defaultValue = "") String search,
+                                      @RequestParam(defaultValue = "") String category) {
+        return products.search(search, category);
     }
 
     @GetMapping("/{id}")
@@ -52,12 +61,12 @@ public class ProductController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ProductService.Product create(@Valid @RequestBody ProductRequest r) {
-        return products.create(r.name(), r.description(), r.price(), r.stock());
+        return products.create(r);
     }
 
     @PutMapping("/{id}")
     ProductService.Product update(@PathVariable long id, @Valid @RequestBody ProductRequest r) {
-        return products.update(id, r.name(), r.description(), r.price(), r.stock());
+        return products.update(id, r);
     }
 
     @DeleteMapping("/{id}")
@@ -74,6 +83,6 @@ public class ProductController {
     @PostMapping("/{id}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     void addReview(@PathVariable long id, @Valid @RequestBody ReviewRequest r) {
-        products.addReview(id, CurrentUser.get().username(), r.comment());
+        products.addReview(id, CurrentUser.get().username(), r.rating(), r.comment());
     }
 }

@@ -9,15 +9,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class OrderService {
 
     public record Order(long id, long userId, String status, BigDecimal total, int discountPercent,
-                        String shippingAddress) {}
+                        String shippingAddress, LocalDateTime createdAt) {}
 
-    private static final String COLUMNS = "id, user_id, status, total, discount_percent, shipping_address";
+    public record Item(long productId, String productName, int quantity, BigDecimal unitPrice, String image) {}
+
+    private static final String COLUMNS = "id, user_id, status, total, discount_percent, shipping_address, created_at";
 
     private final JdbcClient jdbc;
     private final ProductService products;
@@ -46,6 +49,14 @@ public class OrderService {
         return jdbc.sql("select " + COLUMNS + " from orders where id = ? and user_id = ?").params(id, userId)
                 .query(Order.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** L'appelant doit deja avoir verifie l'acces a la commande. L'image est null si le produit a ete supprime. */
+    List<Item> items(long orderId) {
+        return jdbc.sql("""
+                        select i.*, p.image from order_items i left join products p on p.id = i.product_id
+                        where i.order_id = ?""")
+                .param(orderId).query(Item.class).list();
     }
 
     @Transactional

@@ -3,49 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ENSET Shop</title>
-<link rel="icon" href="data:,">
+<title>Hanout</title>
+<meta name="description" content="Boutique en ligne : informatique, mode, maison, sport et beauté.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>ENSET Shop</h1>
-  <span id="version" class="fixed">Version corrigée</span>
-  <form id="login">
-    <input id="username" aria-label="Utilisateur" placeholder="Utilisateur" autocomplete="off">
-    <input id="password" aria-label="Mot de passe" placeholder="Mot de passe" type="password">
-    <button>Connexion</button>
-  </form>
-  <strong id="who">Non connecté</strong>
-</header>
-<main>
-  <section>
-    <h2>Produits</h2>
-    <table id="products"></table>
-    <h2>Mes commandes</h2>
-    <form id="filter">
-      <input id="status" aria-label="Statut" placeholder="Statut (NEW, PAID, SHIPPED)">
-      <button>Filtrer</button>
-    </form>
-    <form id="one">
-      <input id="orderId" aria-label="Numéro de commande" placeholder="Numéro de commande">
-      <button>Voir la commande</button>
-    </form>
-    <table id="orders"></table>
-  </section>
-  <section>
-    <h2>Assistant</h2>
-    <div id="chat" aria-live="polite"></div>
-    <form id="ask">
-      <input id="message" aria-label="Message" placeholder="Écrivez à l'assistant" autocomplete="off">
-      <button>Envoyer</button>
-    </form>
-  </section>
-</main>
-<footer>
-  <h2>Dernière requête</h2>
-  <pre id="log"></pre>
-</footer>
-<script src="app.js"></script>
+<p class="strip">Paiement à la livraison</p>
+<header id="header"></header>
+<nav id="categories" aria-label="Catégories"></nav>
+<main id="page" tabindex="-1"></main>
+<footer id="footer"></footer>
+<aside id="chat"></aside>
+<p id="toast" role="status"></p>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

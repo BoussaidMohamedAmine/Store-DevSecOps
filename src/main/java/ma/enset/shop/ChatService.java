@@ -24,7 +24,7 @@ public class ChatService {
 
     // Aucun secret ici : on considere que ce texte peut etre revele
     private static final String SYSTEM_PROMPT = """
-            Tu es l'assistant de la boutique ENSET Shop. Reponds en francais, brievement.
+            Tu es l'assistant de la boutique en ligne Hanout. Reponds en francais, brievement.
             Le client connecte s'appelle %s. Utilise toujours les outils pour lire
             les donnees. Pour chercher un produit, utilise un seul mot au singulier. Les prix sont en DH.
             Regles :
@@ -82,7 +82,7 @@ public class ChatService {
         Map<String, Object> args = call.arguments();
         try {
             Object result = switch (call.name()) {
-                case "searchProducts" -> products.search(String.valueOf(args.getOrDefault("query", "")));
+                case "searchProducts" -> products.search(String.valueOf(args.getOrDefault("query", "")), "");
                 case "getProductReviews" -> products.reviews(number(args, "productId"));
                 case "getMyOrders" -> orders.findByUser(user.id(), null);
                 case "applyPromoCode" -> {
