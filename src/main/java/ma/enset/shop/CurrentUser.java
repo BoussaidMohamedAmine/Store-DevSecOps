@@ -1,15 +1,14 @@
 package ma.enset.shop;
 
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 
-/** Utilisateur connecte, lu depuis le jeton par {@link AuthFilter}. */
+/** Utilisateur connecte, lu depuis le jeton JWT dont Spring Security a verifie la signature. */
 public record CurrentUser(long id, String username, String role) {
 
-    static final String ATTRIBUTE = "currentUser";
-
     public static CurrentUser get() {
-        return (CurrentUser) RequestContextHolder.currentRequestAttributes()
-                .getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+        Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        return new CurrentUser(Long.parseLong(jwt.getSubject()),
+                jwt.getClaimAsString("username"), jwt.getClaimAsString("role"));
     }
 }

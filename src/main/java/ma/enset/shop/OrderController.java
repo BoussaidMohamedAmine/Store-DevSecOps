@@ -41,10 +41,9 @@ public class OrderController {
         return orders.findByUser(CurrentUser.get().id(), status);
     }
 
-    /** FAILLE (IDOR) : aucune verification que la commande appartient au client connecte. */
     @GetMapping("/api/orders/{id}")
     OrderService.Order get(@PathVariable long id) {
-        return orders.get(id);
+        return orders.get(CurrentUser.get().id(), id);
     }
 
     @PostMapping("/api/orders")
@@ -53,20 +52,18 @@ public class OrderController {
         return orders.create(CurrentUser.get().id(), request);
     }
 
-    /** FAILLE (IDOR) : on peut aussi supprimer la commande d'un autre client. */
     @DeleteMapping("/api/orders/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancel(@PathVariable long id) {
-        orders.delete(id);
+        orders.delete(CurrentUser.get().id(), id);
     }
 
-    /** FAILLE (autorisation) : route "admin" accessible a tout client connecte. */
+    /** Les routes /api/admin exigent le role ADMIN, voir {@link SecurityConfig}. */
     @GetMapping("/api/admin/orders")
     List<OrderService.Order> all() {
         return orders.findAll();
     }
 
-    /** FAILLE (autorisation) : idem. */
     @PutMapping("/api/admin/orders/{id}/status")
     OrderService.Order updateStatus(@PathVariable long id, @Valid @RequestBody StatusRequest request) {
         return orders.updateStatus(id, request.status());

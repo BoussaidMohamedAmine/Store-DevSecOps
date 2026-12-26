@@ -3,6 +3,7 @@ package ma.enset.shop;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class DemoData implements CommandLineRunner {
 
     private final JdbcClient jdbc;
+    private final PasswordEncoder passwords;
 
-    DemoData(JdbcClient jdbc) {
+    DemoData(JdbcClient jdbc, PasswordEncoder passwords) {
         this.jdbc = jdbc;
+        this.passwords = passwords;
     }
 
     @Override
@@ -41,7 +44,7 @@ public class DemoData implements CommandLineRunner {
 
     private void user(String username, String password, String role) {
         jdbc.sql("insert into users(username, password, role) values (?, ?, ?)")
-                .params(username, password, role).update();
+                .params(username, passwords.encode(password), role).update();
     }
 
     private void product(String name, String description, String price, int stock) {

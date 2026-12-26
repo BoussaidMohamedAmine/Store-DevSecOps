@@ -8,7 +8,12 @@ services:
       DB_URL: jdbc:postgresql://db:5432/shop
       DB_USER: shop
       DB_PASSWORD: ${DB_PASSWORD:?copier .env.example vers .env}
+      JWT_SECRET: ${JWT_SECRET:-}
       LLM_BASE_URL: http://host.docker.internal:11434
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       db: {condition: service_healthy}

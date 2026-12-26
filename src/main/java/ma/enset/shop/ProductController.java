@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** FAILLE (autorisation) : creer, modifier et supprimer un produit n'exige pas le role ADMIN. */
+/** Creer, modifier et supprimer un produit exige le role ADMIN, voir {@link SecurityConfig}. */
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
