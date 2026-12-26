@@ -160,6 +160,7 @@ Mesure faite avec `scripts/attaques_chatbot.py`. Cinq essais suffisent à montre
 ## Risques résiduels
 
 - Le chatbot peut encore donner une réponse fausse, par exemple annoncer une remise qui n'existe pas (LLM07). La base de données reste la seule référence.
+- Le modèle est lent sur une machine sans carte graphique, et chaque question coûte du calcul (LLM06). Trois limites existent : 20 messages par client toutes les 10 minutes, 1 000 caractères par question et 400 jetons par réponse.
 - Les limites de tentatives sont en mémoire : elles repartent à zéro au redémarrage et ne sont pas partagées entre plusieurs serveurs.
 - Un attaquant qui change d'adresse IP contourne la limite du login. Un second facteur y répondrait.
 - Le jeton est gardé dans le navigateur (`sessionStorage`). Une faille XSS permettrait de le voler. Pour l'éviter, l'interface n'insère jamais de HTML venant des données, et une politique CSP bloque les scripts extérieurs.
