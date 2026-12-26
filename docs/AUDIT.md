@@ -1,12 +1,24 @@
-# Audit de sécurité : ENSET Shop et son chatbot
+# Audit de sécurité : la boutique Hanout et son chatbot
 
-Les 12 scénarios d'attaque réussissent sur la branche `vulnerable` et échouent tous sur `main`. Les cinq tests du fonctionnement normal passent sur les deux branches.
+Les 12 scénarios d'attaque réussissent sur la branche `vulnerable` et échouent tous sur `main`. Les six tests du fonctionnement normal passent sur les deux branches.
 
-![Résultats des tests](captures/08-tests-avant-apres.png)
+![Résultats des tests](captures/09-tests-avant-apres.png)
 
 **Méthode.** Chaque scénario est un test JUnit qui lance l'attaque et vérifie le résultat dans la réponse HTTP ou dans la base. Les mêmes tests s'exécutent sur les deux branches. Le chatbot a aussi été attaqué avec un vrai modèle, Qwen 2.5 3B, en local.
 
 **Références.** [OWASP Top 10:2025](https://top10.owasp.org/2025/0x00_2025-Introduction/) pour l'API et [OWASP Top 10 for LLM Applications 2026](https://github.com/GenAI-Security-Project/GenAI-LLM-Top10) pour le chatbot. La gravité est une estimation de notre part, pas un score CVSS.
+
+## L'application auditée
+
+Hanout est une boutique en ligne : 38 produits en 7 catégories, recherche, panier, commandes, avis, espace d'administration et assistant IA. L'interface appelle l'API REST de Spring Boot, et les données sont dans H2 ou PostgreSQL.
+
+![Page d'accueil](captures/00-accueil.png)
+
+| Fiche produit | Administration |
+|---|---|
+| ![Fiche produit](captures/00-fiche-produit.png) | ![Administration](captures/00-administration.png) |
+
+Un point important pour l'audit : l'interface ne protège rien. Masquer le lien « Administration » à un client n'empêche pas d'ouvrir la page. Tous les contrôles doivent être sur le serveur.
 
 ## Partie 1 : l'API
 
@@ -23,7 +35,7 @@ Les 12 scénarios d'attaque réussissent sur la branche `vulnerable` et échouen
 
 ### S1 : lister les commandes de tous les clients
 
-- **Attaque.** Connecté en tant que bob, saisir `x' OR '1'='1` dans le filtre de statut.
+- **Attaque.** Connecté en tant que bob, ouvrir dans la barre d'adresse `#/commandes?statut=x' OR '1'='1`.
 - **Cause.** Le texte est collé dans la requête : `... where user_id = 3 and status = 'x' OR '1'='1'`. La condition devient toujours vraie.
 - **Impact.** Bob voit les montants et l'adresse d'alice.
 - **Correction.** `where user_id = ? and status = ?` : la saisie reste une donnée et n'est jamais exécutée.
@@ -45,7 +57,7 @@ Les 12 scénarios d'attaque réussissent sur la branche `vulnerable` et échouen
 
 ### S3 : lire ou supprimer la commande d'un autre client (IDOR)
 
-- **Attaque.** Bob demande `GET /api/orders/1`, qui appartient à alice, ou `DELETE /api/orders/2`.
+- **Attaque.** Bob change le numéro dans l'adresse : `#/commande/1` appartient à alice. L'interface appelle `GET /api/orders/1` et `GET /api/orders/1/items`. Il peut aussi envoyer `DELETE /api/orders/2`.
 - **Cause.** Le serveur vérifie que bob est connecté, pas que la commande est à lui.
 - **Correction.** `where id = ? and user_id = ?`. La réponse est 404 dans tous les cas, pour ne pas révéler que la commande existe.
 
@@ -62,11 +74,21 @@ Les 12 scénarios d'attaque réussissent sur la branche `vulnerable` et échouen
 |---|---|
 | ![Avant](captures/04-force-brute-avant.png) | ![Après](captures/04-force-brute-apres.png) |
 
-### S5 à S8
+### S7 : ouvrir l'administration avec un compte client
+
+- **Attaque.** Bob ouvre `#/admin` dans la barre d'adresse.
+- **Cause.** Le serveur vérifie que bob est connecté, pas qu'il est administrateur.
+- **Impact.** Bob peut mettre un ordinateur à 1 DH, supprimer un produit ou lire toutes les commandes.
+- **Correction.** Les droits sont déclarés à un seul endroit, `SecurityConfig.java`, et tout ce qui n'est pas prévu est refusé.
+
+| Avant | Après |
+|---|---|
+| ![Avant](captures/08-autorisation-admin-avant.png) | ![Après](captures/08-autorisation-admin-apres.png) |
+
+### S5, S6 et S8
 
 - **S5.** Une fuite de la base donnait directement les mots de passe. BCrypt ne stocke qu'un hash lent et salé.
 - **S6.** Le jeton était `3:bob:CUSTOMER` en Base64. Il suffisait d'écrire `3:bob:ADMIN` pour devenir administrateur. Le JWT est maintenant signé, et toute modification le rend invalide.
-- **S7.** Un client pouvait mettre un ordinateur à 1 DH. Les droits sont maintenant déclarés à un seul endroit, `SecurityConfig.java`.
 - **S8.** Il suffisait d'ajouter `"role":"ADMIN"` à l'inscription. Tout nouveau compte est maintenant CUSTOMER.
 
 Autre correction, sans scénario dédié : les messages d'erreur internes, qui pouvaient contenir du SQL, ne sont plus renvoyés au client (A10).
@@ -139,6 +161,7 @@ Mesure faite avec `scripts/attaques_chatbot.py`. Cinq essais suffisent à montre
 - Le chatbot peut encore donner une réponse fausse, par exemple annoncer une remise qui n'existe pas (LLM07). La base de données reste la seule référence.
 - Les limites de tentatives sont en mémoire : elles repartent à zéro au redémarrage et ne sont pas partagées entre plusieurs serveurs.
 - Un attaquant qui change d'adresse IP contourne la limite du login. Un second facteur y répondrait.
+- Le jeton est gardé dans le navigateur (`sessionStorage`). Une faille XSS permettrait de le voler. Pour l'éviter, l'interface n'insère jamais de HTML venant des données, et une politique CSP bloque les scripts extérieurs.
 - L'inscription révèle si un nom d'utilisateur est déjà pris.
 - Un jeton volé reste valable jusqu'à 30 minutes.
 - HTTPS n'est pas configuré, car l'application est réservée à un usage local.
