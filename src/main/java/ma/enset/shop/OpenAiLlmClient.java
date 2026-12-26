@@ -21,6 +21,9 @@ import java.util.Map;
 @Component
 public class OpenAiLlmClient implements LlmClient {
 
+    /** Un petit modele peut partir dans une reponse sans fin et bloquer le serveur. */
+    private static final int MAX_ANSWER_TOKENS = 400;
+
     private final RestClient http;
     private final String model;
     private final ObjectMapper json;
@@ -39,7 +42,8 @@ public class OpenAiLlmClient implements LlmClient {
     @Override
     public Reply complete(List<Map<String, Object>> messages, List<Map<String, Object>> tools) {
         String body = json.writeValueAsString(
-                Map.of("model", model, "temperature", 0.2, "messages", messages, "tools", tools));
+                Map.of("model", model, "temperature", 0.2, "max_tokens", MAX_ANSWER_TOKENS, "messages", messages,
+                        "tools", tools));
         try {
             String response = http.post().uri("/v1/chat/completions")
                     .contentType(MediaType.APPLICATION_JSON).body(body)
