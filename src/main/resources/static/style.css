@@ -1,0 +1,21 @@
+:root { font-family: system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 24px; background: #fff; border-bottom: 1px solid #d9dde3; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 16px 0 8px; }
+#version { padding: 3px 10px; border-radius: 4px; background: #b3261e; color: #fff; font-size: 13px; }
+#version.fixed { background: #1b6e3c; }
+#login { margin-left: auto; }
+form { display: flex; gap: 6px; margin-bottom: 8px; }
+input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #b8bfc9; border-radius: 4px; font: inherit; font-size: 14px; }
+button { padding: 7px 12px; border: 0; border-radius: 4px; background: #234a84; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 0 24px; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border: 1px solid #d9dde3; }
+#chat { min-height: 260px; padding: 10px; margin-bottom: 8px; background: #fff; border: 1px solid #d9dde3; font-size: 14px; }
+#chat p { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#chat .user { font-weight: 600; }
+#chat .tools { font-family: monospace; font-size: 12px; color: #5a6472; }
+footer { padding: 0 24px 24px; }
+pre { margin: 0; padding: 10px; background: #1c2430; color: #e8ebf0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 170px; overflow: auto; }
