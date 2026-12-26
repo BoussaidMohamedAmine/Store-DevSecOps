@@ -1,7 +1,7 @@
 const MESSAGES = {
   400: 'Certaines informations sont invalides.',
   403: 'Accès refusé : cette page est réservée aux administrateurs.',
-  404: 'Introuvable.',
+  404: "Cette page n'existe pas ou vous n'y avez pas accès.",
   409: "Action impossible : stock insuffisant ou nom déjà utilisé.",
   429: 'Trop de tentatives. Réessayez dans quelques minutes.',
   503: "L'assistant est indisponible pour le moment.",
