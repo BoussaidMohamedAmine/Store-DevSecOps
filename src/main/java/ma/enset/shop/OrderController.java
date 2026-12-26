@@ -47,6 +47,12 @@ public class OrderController {
         return orders.get(id);
     }
 
+    /** FAILLE (IDOR) : idem pour le contenu de la commande. */
+    @GetMapping("/api/orders/{id}/items")
+    List<OrderService.Item> items(@PathVariable long id) {
+        return orders.items(orders.get(id).id());
+    }
+
     @PostMapping("/api/orders")
     @ResponseStatus(HttpStatus.CREATED)
     OrderService.Order create(@Valid @RequestBody OrderRequest request) {

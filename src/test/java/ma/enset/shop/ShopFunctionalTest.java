@@ -22,9 +22,16 @@ class ShopFunctionalTest extends ShopTestBase {
     }
 
     @Test
+    void searchIgnoresAccentsAndPlural() throws Exception {
+        mvc.perform(get("/api/products").param("search", "CLAVIERS mecaniques").param("category", "informatique"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].id").value(3));
+    }
+
+    @Test
     void adminManagesProducts() throws Exception {
         String admin = login("admin", "admin-demo-2026");
-        String body = "{\"name\":\"Souris\",\"description\":\"Souris sans fil\",\"price\":150,\"stock\":5}";
+        String body = "{\"name\":\"Souris\",\"description\":\"Souris sans fil\",\"category\":\"informatique\",\"image\":\"souris\",\"price\":150,\"stock\":5}";
         String created = mvc.perform(post("/api/products").header("Authorization", admin)
                         .contentType("application/json").content(body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -53,6 +60,8 @@ class ShopFunctionalTest extends ShopTestBase {
 
         mvc.perform(get("/api/orders").param("status", "NEW").header("Authorization", carla))
                 .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/orders/" + id + "/items").header("Authorization", carla))
+                .andExpect(jsonPath("$[0].quantity").value(2));
         mvc.perform(delete("/api/orders/" + id).header("Authorization", carla)).andExpect(status().isNoContent());
         mvc.perform(get("/api/orders").header("Authorization", carla)).andExpect(jsonPath("$", hasSize(0)));
     }

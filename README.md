@@ -1,6 +1,6 @@
-# ENSET Shop
+# Hanout
 
-Petite API e-commerce avec chatbot, support du projet « DevSecOps et sécurisation de la chaîne d'approvisionnement logicielle ».
+Boutique en ligne avec assistant IA : catalogue, recherche, panier, commandes, avis et espace d'administration. C'est le support du projet « DevSecOps et sécurisation de la chaîne d'approvisionnement logicielle ».
 
 > **Usage local uniquement.** La branche `vulnerable` contient des failles volontaires et ne doit jamais être déployée publiquement. Tous les comptes et mots de passe sont fictifs.
 
@@ -59,6 +59,10 @@ Attaquer le chatbot avec le vrai modèle, application lancée :
 python scripts/attaques_chatbot.py http://localhost:8080 5
 ```
 
+## Interface
+
+L'interface est en JavaScript standard, sans framework ni étape de construction, dans `src/main/resources/static`. Il n'y a donc aucune dépendance npm à surveiller. Les images viennent de [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (licence MIT) et la police est Figtree (licence OFL).
+
 ## API
 
 | Méthode et chemin | Accès |
@@ -68,7 +72,7 @@ python scripts/attaques_chatbot.py http://localhost:8080 5
 | `POST`, `PUT`, `DELETE /api/products` | ADMIN |
 | `GET /api/products/{id}/reviews` | public |
 | `POST /api/products/{id}/reviews` | client connecté |
-| `GET`, `POST`, `DELETE /api/orders` | client connecté, ses commandes seulement |
+| `GET`, `POST`, `DELETE /api/orders`, `GET /api/orders/{id}/items` | client connecté, ses commandes seulement |
 | `GET /api/admin/orders`, `PUT /api/admin/orders/{id}/status` | ADMIN |
 | `POST /api/chat` | client connecté |
 

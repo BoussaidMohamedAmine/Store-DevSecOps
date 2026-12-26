@@ -49,6 +49,7 @@ public class AuthController {
         if (users.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants invalides");
         }
-        return Map.of("token", AuthFilter.createToken(users.getFirst()));
+        CurrentUser user = users.getFirst();
+        return Map.of("token", AuthFilter.createToken(user), "username", user.username(), "role", user.role());
     }
 }
