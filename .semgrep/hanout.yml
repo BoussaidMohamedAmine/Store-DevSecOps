@@ -1,0 +1,25 @@
+rules:
+  - id: sql-concatene
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Variable collee dans une requete SQL. Utiliser une requete preparee
+      avec des parametres "?".
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      owasp: "A05:2025 - Injection"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.sql($REQUETE)
+          - pattern: $DB.query($REQUETE, ...)
+          - pattern: $DB.update($REQUETE, ...)
+          - patterns:
+              - pattern: $SQL += $REQUETE
+              - metavariable-regex:
+                  metavariable: $SQL
+                  regex: (?i).*(sql|query|requete).*
+      # Un texte entre guillemets, puis "+", puis une variable (minuscule).
+      # Les constantes Java, en MAJUSCULES, ne viennent pas de l'utilisateur.
+      - metavariable-regex:
+          metavariable: $REQUETE
+          regex: (?s).*"\s*\+\s*[a-z].*
