@@ -2,7 +2,7 @@ name: securite
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo-vulnerable]
   pull_request:
 
 # Moindre privilege : lecture seule par defaut pour tous les jobs
