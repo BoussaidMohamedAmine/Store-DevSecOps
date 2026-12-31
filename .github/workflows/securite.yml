@@ -1,0 +1,151 @@
+name: securite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Moindre privilege : lecture seule par defaut pour tous les jobs
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  TRIVY_VERSION: 0.77.0
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+  SYFT_VERSION: 1.58.0
+  SYFT_SHA256: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+
+jobs:
+  construction:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Compiler et tester (gate 1)
+        run: ./mvnw -B verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shop-jar
+          path: target/shop.jar
+          if-no-files-found: error
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tout l'historique, pas seulement le dernier commit
+          persist-credentials: false
+      - name: Installer Gitleaks
+        run: |
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c
+          tar xzf gitleaks.tar.gz -C /tmp gitleaks
+      - name: Chercher des secrets (gate 2)
+        run: /tmp/gitleaks git --redact -v --report-path gitleaks.json .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rapport-gitleaks
+          path: gitleaks.json
+
+  sast:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: projet
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: semgrep/semgrep-rules
+          ref: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+          path: regles
+          persist-credentials: false
+      - name: Installer Semgrep
+        run: pipx install semgrep==1.190.0
+      - name: Rapport complet
+        working-directory: projet
+        run: >-
+          semgrep scan --metrics=off
+          --config ../regles/java --config ../regles/dockerfile --config .semgrep
+          --json-output=../semgrep.json src/main Dockerfile
+      - name: Bloquer sur les erreurs (gate 3)
+        working-directory: projet
+        run: >-
+          semgrep scan --metrics=off --severity ERROR --error
+          --config ../regles/java --config ../regles/dockerfile --config .semgrep
+          src/main Dockerfile
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rapport-semgrep
+          path: semgrep.json
+
+  dependances-et-image:
+    needs: construction
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shop-jar
+          path: jar
+      - name: Installer Trivy et Syft
+        run: |
+          curl -fsSLo trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum -c
+          tar xzf trivy.tar.gz -C /tmp trivy
+          curl -fsSLo syft.tar.gz "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          echo "${SYFT_SHA256}  syft.tar.gz" | sha256sum -c
+          tar xzf syft.tar.gz -C /tmp syft
+      - name: Construire l'image
+        run: docker build -t "hanout:${GITHUB_SHA}" .
+      - name: Produire les rapports et le SBOM
+        run: |
+          mkdir rapports
+          /tmp/trivy rootfs --scanners vuln --format json -o rapports/dependances.json jar
+          /tmp/trivy config --format json -o rapports/dockerfile.json Dockerfile
+          /tmp/trivy image --scanners vuln --format json -o rapports/image.json "hanout:${GITHUB_SHA}"
+          /tmp/syft jar/shop.jar -o cyclonedx-json=rapports/sbom-jar.cdx.json
+          /tmp/syft "docker:hanout:${GITHUB_SHA}" -o cyclonedx-json=rapports/sbom-image.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapports-trivy-et-sbom
+          path: rapports
+      - name: Bloquer sur les dependances (gate 4)
+        run: /tmp/trivy rootfs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 jar
+      - name: Bloquer sur le Dockerfile (gate 5)
+        if: always()
+        run: /tmp/trivy config --severity HIGH,CRITICAL --exit-code 1 Dockerfile
+      - name: Bloquer sur l'image (gate 6)
+        if: always()
+        run: /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "hanout:${GITHUB_SHA}"
+
+  livraison:
+    # Seulement sur main, et seulement si tous les controles ont reussi
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [construction, secrets, sast, dependances-et-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shop-jar
+      - name: Attester la provenance du JAR
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: shop.jar
