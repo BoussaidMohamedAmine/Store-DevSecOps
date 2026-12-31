@@ -1,0 +1,133 @@
+{
+  "policy_version": 1,
+  "decision": "BLOCK",
+  "blocking": [
+    "junit-summary.json: [Errno 2] No such file or directory: 'local-evidence\\\\baseline-evidence-gate\\\\junit-summary.json'",
+    "candidate: [Errno 2] No such file or directory: 'local-evidence\\\\baseline-evidence-gate\\\\candidate.json'"
+  ],
+  "warnings": [
+    "image.json: 11 unfixed HIGH/CRITICAL findings retained for triage, not zero risk"
+  ],
+  "observations": {
+    "sast": {
+      "INFO": 2
+    },
+    "secrets": 0,
+    "dependances.json": {
+      "packages": 62,
+      "severity": {},
+      "unfixed_high_critical": []
+    },
+    "dockerfile.json": {
+      "failures": {
+        "LOW": 1
+      }
+    },
+    "image.json": {
+      "packages": 87,
+      "severity": {
+        "MEDIUM": 34,
+        "LOW": 21,
+        "HIGH": 11
+      },
+      "unfixed_high_critical": [
+        {
+          "id": "CVE-2026-146838",
+          "package": "libc-bin",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-146838",
+          "package": "libc6",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-113351",
+          "package": "libexpat1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-115506",
+          "package": "libexpat1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-117610",
+          "package": "libexpat1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-118370",
+          "package": "libexpat1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-137992",
+          "package": "libexpat1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-76642",
+          "package": "libuuid1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-78408",
+          "package": "libuuid1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-78409",
+          "package": "libuuid1",
+          "severity": "HIGH",
+          "status": "affected"
+        },
+        {
+          "id": "CVE-2026-78410",
+          "package": "libuuid1",
+          "severity": "HIGH",
+          "status": "affected"
+        }
+      ]
+    },
+    "sbom-jar.cdx.json": {
+      "components": 63,
+      "purls": 62
+    },
+    "sbom-image.cdx.json": {
+      "components": 1617,
+      "purls": 88
+    },
+    "sbom-jar-vuln.json": {
+      "packages": 62,
+      "severity": {},
+      "unfixed_high_critical": []
+    },
+    "sbom-image-vuln.json": {
+      "packages": 88,
+      "severity": {},
+      "unfixed_high_critical": []
+    }
+  },
+  "sha256": {
+    "semgrep.json": "1165f2fac56f72c531de2adb1e2d4c1574b87b3df789f442cdd2bf7a9c48137f",
+    "gitleaks.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "dependances.json": "7c5a790d2ff430a32e6518d60c2092672c9f1ec7f1331018394d0830691798d7",
+    "dockerfile.json": "9ac22c43b6ad5447f93002bb987b4aed101bfc3eb948dd6c4bbe51fb72a13a13",
+    "image.json": "02e375604b133602b657558793eb6d7bb0890466e3e6cc4322283e75eb1e9bce",
+    "sbom-jar.cdx.json": "bfe945e83c0603319b2a4e46bc31d49e558a114dd46ae7ec87a3dba00606aaa0",
+    "sbom-image.cdx.json": "ee2f9ee4db1c570ff44ecd4d39e8f526d11f34ddb22a110c798f08a487985c63",
+    "sbom-jar-vuln.json": "587563b139a816f2995b3e38357fbea19daf0aa5f6836102ea60f5014a3263b6",
+    "sbom-image-vuln.json": "67936120252c08a35de8140b706aee142766c84e73b9b6e993d62336867c0344",
+    "shop.jar": "b7dbea81b0b64070570155b21cdca7f02eb7479f9961cdd22c2d5569399095a5"
+  }
+}

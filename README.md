@@ -77,3 +77,12 @@ L'interface est en JavaScript standard, sans framework ni étape de construction
 | `POST /api/chat` | client connecté |
 
 Ces règles d'accès sont celles de `main`. La branche `vulnerable` ne les respecte pas : c'est l'objet de l'audit.
+
+## Revue complémentaire supply-chain
+
+- [Renforcement et preuves](docs/SUPPLY_CHAIN_REVIEW.md)
+- [Modèle STRIDE](docs/THREAT_MODEL.md)
+- [Matrice de conformité](docs/COMPLIANCE_MATRIX.md)
+- [Matrice CVE](docs/evidence/cve-risk-matrix.csv)
+
+Le nouveau workflow reste à valider sur une PR, puis sur main après revue. Aucune nouvelle livraison verte n'est revendiquée.

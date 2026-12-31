@@ -31,6 +31,13 @@ jobs:
           cache: maven
       - name: Compiler et tester (gate 1)
         run: ./mvnw -B verify
+      - name: Résumer les résultats JUnit
+        run: python3 scripts/collect_junit.py target/surefire-reports junit-summary.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rapport-junit
+          path: junit-summary.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shop-jar
@@ -109,16 +116,25 @@ jobs:
           curl -fsSLo syft.tar.gz "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
           echo "${SYFT_SHA256}  syft.tar.gz" | sha256sum -c
           tar xzf syft.tar.gz -C /tmp syft
-      - name: Construire l'image
-        run: docker build -t "hanout:${GITHUB_SHA}" .
+      - name: Construire l'image avec le JAR testé
+        run: |
+          set -euo pipefail
+          docker build --target ci -t "hanout:${GITHUB_SHA}" .
+          mkdir rapports
+          container=$(docker create "hanout:${GITHUB_SHA}")
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker cp "$container:/app/shop.jar" /tmp/image-shop.jar
+          cmp jar/shop.jar /tmp/image-shop.jar
+          python3 -c 'import hashlib,json,subprocess,pathlib; h=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest(); print(json.dumps({"jar_sha256":h("jar/shop.jar"),"image_jar_sha256":h("/tmp/image-shop.jar"),"image_id":subprocess.check_output(["docker","image","inspect","--format","{{.Id}}","hanout:"+__import__("os").environ["GITHUB_SHA"]],text=True).strip()}))' > rapports/candidate.json
       - name: Produire les rapports et le SBOM
         run: |
-          mkdir rapports
           /tmp/trivy rootfs --scanners vuln --format json -o rapports/dependances.json jar
           /tmp/trivy config --format json -o rapports/dockerfile.json Dockerfile
           /tmp/trivy image --scanners vuln --format json -o rapports/image.json "hanout:${GITHUB_SHA}"
           /tmp/syft jar/shop.jar -o cyclonedx-json=rapports/sbom-jar.cdx.json
           /tmp/syft "docker:hanout:${GITHUB_SHA}" -o cyclonedx-json=rapports/sbom-image.cdx.json
+          /tmp/trivy sbom --list-all-pkgs --format json -o rapports/sbom-jar-vuln.json rapports/sbom-jar.cdx.json
+          /tmp/trivy sbom --list-all-pkgs --format json -o rapports/sbom-image-vuln.json rapports/sbom-image.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rapports-trivy-et-sbom
@@ -132,10 +148,39 @@ jobs:
         if: always()
         run: /tmp/trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "hanout:${GITHUB_SHA}"
 
+  verification-preuves:
+    needs: [construction, secrets, sast, dependances-et-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Tester la politique sur fixtures synthétiques
+        run: python3 -m unittest discover -s scripts -p 'test_validate_supply_chain.py' -v
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: rapport*
+          path: preuves
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: shop-jar
+          path: preuves
+      - name: Valider complétude et seuils des preuves
+        run: python3 scripts/validate_supply_chain.py preuves gate-decision.json
+      - name: Archiver décision de sécurité
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: decision-securite
+          path: gate-decision.json
+          if-no-files-found: error
+
   livraison:
     # Seulement sur main, et seulement si tous les controles ont reussi
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [construction, secrets, sast, dependances-et-image]
+    needs: [construction, secrets, sast, dependances-et-image, verification-preuves]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -149,3 +194,50 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: shop.jar
+
+  verification-livraison:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [livraison, verification-preuves]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: shop-jar
+          path: livraison
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: decision-securite
+          path: livraison
+      - name: Vérifier attestation et rejet d'un JAR altéré
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd livraison
+          python3 -c 'import json,hashlib,pathlib; d=json.loads(pathlib.Path("gate-decision.json").read_text()); assert d["decision"]=="PASS" and d["sha256"]["shop.jar"]==hashlib.sha256(pathlib.Path("shop.jar").read_bytes()).hexdigest()'
+          opts=(--repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/securite.yml" --source-digest "$GITHUB_SHA" --source-ref refs/heads/main --deny-self-hosted-runners)
+          gh attestation verify shop.jar "${opts[@]}" --format json > verification-attestation.json
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp shop.jar "$tmp/modifie.jar"
+          printf 'Hanout verification negative\n' >> "$tmp/modifie.jar"
+          modified=$(sha256sum "$tmp/modifie.jar" | cut -d' ' -f1)
+          test "$modified" != "$(sha256sum shop.jar | cut -d' ' -f1)"
+          if gh attestation verify "$tmp/modifie.jar" "${opts[@]}" > rejet-artifact-modifie.txt 2>&1; then
+            echo "BLOCK: le JAR modifié a été accepté"; exit 1
+          fi
+          # No arbitrary network failure counts as successful tamper rejection.
+          grep -Eiq '404.*Not Found|no attestations found|no matching attestations' rejet-artifact-modifie.txt
+          gh attestation verify shop.jar "${opts[@]}" --format json > verification-recontrole.json
+          sha256sum shop.jar gate-decision.json verification-attestation.json verification-recontrole.json rejet-artifact-modifie.txt > SHA256SUMS
+          echo "PASS: original vérifié, copie altérée rejetée, original revérifié" > verdict.txt
+      - name: Archiver la livraison approuvée
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hanout-livraison-verifiee
+          path: livraison/
+          if-no-files-found: error

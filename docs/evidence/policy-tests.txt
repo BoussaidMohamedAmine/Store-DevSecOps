@@ -1,0 +1,24 @@
+test_blocking_config (test_validate_supply_chain.GateTests.test_blocking_config) ... ok
+test_empty_inventory (test_validate_supply_chain.GateTests.test_empty_inventory) ... ok
+test_empty_sbom (test_validate_supply_chain.GateTests.test_empty_sbom) ... ok
+test_empty_semgrep_scope (test_validate_supply_chain.GateTests.test_empty_semgrep_scope) ... ok
+test_failed_junit (test_validate_supply_chain.GateTests.test_failed_junit) ... ok
+test_fixable_high (test_validate_supply_chain.GateTests.test_fixable_high) ... ok
+test_good (test_validate_supply_chain.GateTests.test_good) ... ok
+test_invalid_packages_type (test_validate_supply_chain.GateTests.test_invalid_packages_type) ... ok
+test_invalid_vulnerability_type (test_validate_supply_chain.GateTests.test_invalid_vulnerability_type) ... ok
+test_malformed (test_validate_supply_chain.GateTests.test_malformed) ... ok
+test_missing_java (test_validate_supply_chain.GateTests.test_missing_java) ... ok
+test_missing_os (test_validate_supply_chain.GateTests.test_missing_os) ... ok
+test_missing_report (test_validate_supply_chain.GateTests.test_missing_report) ... ok
+test_missing_scan (test_validate_supply_chain.GateTests.test_missing_scan) ... ok
+test_sast_error (test_validate_supply_chain.GateTests.test_sast_error) ... ok
+test_secrets (test_validate_supply_chain.GateTests.test_secrets) ... ok
+test_tampered_jar (test_validate_supply_chain.GateTests.test_tampered_jar) ... ok
+test_unfixed_dependency_blocks (test_validate_supply_chain.GateTests.test_unfixed_dependency_blocks) ... ok
+test_unfixed_image_remains_visible (test_validate_supply_chain.GateTests.test_unfixed_image_remains_visible) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.801s
+
+OK
